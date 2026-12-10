@@ -1,0 +1,50 @@
+name: Find Instagram non-followers
+
+on:
+  workflow_dispatch:
+    inputs:
+      instagram_username:
+        description: "Instagram username (report label only; no login is performed)"
+        required: false
+        type: string
+      following_file:
+        description: "Repository path to the list of accounts you follow"
+        required: true
+        default: "data/following.txt"
+        type: string
+      followers_file:
+        description: "Repository path to the list of accounts following you"
+        required: true
+        default: "data/followers.txt"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compare username lists
+        run: >-
+          python unfollowers.py
+          --username "${{ inputs.instagram_username }}"
+          --following "${{ inputs.following_file }}"
+          --followers "${{ inputs.followers_file }}"
+          --output unfollowers.csv
+
+      - name: Upload CSV report
+        uses: actions/upload-artifact@v4
+        with:
+          name: unfollowers-report
+          path: unfollowers.csv
+          if-no-files-found: error
+          retention-days: 7
